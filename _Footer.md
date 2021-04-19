@@ -1,0 +1,1 @@
+© 2021 Boxalino AG | Data Integration | Data Structure
