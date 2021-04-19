@@ -49,3 +49,11 @@ Based on the integration **mode**, the service can implement:
 - the [DocDeltaIntegrationInterface](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Service/Integration/Doc/Mode/DocDeltaIntegrationInterface.php)
 
 > Alternatively, if the delta-full-instant logic is reusable the service can be used for all scopes.
+
+3. [**Document Schema Handler**](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Doc/DocSchemaPropertyHandlerInterface.php)
+The document schema handler has the role of managing the property sources:
+ * `addPropertyNameDocAttributeMapping(string $propertyName, string $docAttributeName)` helps with mapping between a client setup to the required document schema (ex: [id is mapped to internal_id](https://github.com/boxalino/data-integration-shopware6/blob/master/src/Resources/config/order.xml#L31) )
+ * `getAttributeSchema(string $docAttributeName)` and `addSchemaDefinition(string $attributeName, string $schema)` will help create custom property handlers (for ex: declaring [the model for string_attributes or string_localized_attributes](https://github.com/boxalino/data-integration-shopware6/blob/master/src/Resources/config/order.xml#L131) )
+ * `getValues():array` is to ensure that every property schema handler will return values for the document handler.
+
+> For ex: the doc_order has a property "contacts" of type Contact, "products" of type Order Product and "voucher" of type Voucher. Each of these can be declared as services of "DocSchemaPropertyHandlerInterface" type.
