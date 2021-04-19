@@ -2,7 +2,7 @@ This repository is used as reference for the Boxalino Data Integration Data Stru
 
 ## Structure
 
-### Doc: Document schema
+### A. Doc: Document schema
 Each content type (product, order) is exported as a document (ex: doc_product, doc_user, doc_order, etc). The document has fields and other references schemas.
 
 1. In the [Doc](https://github.com/boxalino/data-integration-doc-php/tree/master/src/Doc) folder are located the document schemas, as described in the official documentation.
@@ -15,12 +15,37 @@ Each content type (product, order) is exported as a document (ex: doc_product, d
 
 5. Integration use-cases for the most-common data structures (localized strings, etc) are available in the [DocSchemaIntegrationTrait](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Doc/DocSchemaIntegrationTrait.php)
 
-### Generator
+### B. Generator : Document Generator
 As the folder name implies, in the [Generator folder](https://github.com/boxalino/data-integration-doc-php/tree/master/src/Generator) are the document generator helper classes.
 
-1. The document generator is under the <type>/Doc.php class (ex: [Generator/Product/Doc](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Generator/Product/Doc.php))
+1. The document generator is under the `Type`/Doc.php class (ex: [Generator/Product/Doc](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Generator/Product/Doc.php))
 2. Each document generator class is dynamically transformed toObject() or toArray(). The [GeneratorHydrator trait](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Generator/GeneratorHydratorTrait.php) provides a global implementation.
 
-### Service
+### C. Service
 For the purpose of other frameworks integration (Magento2, Shopware6, etc), the [Service](https://github.com/boxalino/data-integration-doc-php/tree/master/src/Service) will provide a generic strategy. 
 
+The strategy is layered up on the following elements:
+1. [**Integration Handler Interface**](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Service/Integration/IntegrationHandlerInterface.php)
+ * has awareness of the integration mode (full, delta, instant)
+ * has awareness of the integration type (product, order, user, etc)
+ * manages the provided document handlers (addHandler(DocHandlerInterface $handler) & getHandlers()) (ex: for product integration, the doc_language, doc_attribute, doc_attribute_value is required as well. [sample for SW6 DI](https://github.com/boxalino/rtux-integration-shopware/blob/3.0.0/src/Resources/config/services/di/product-console.xml#L27) )
+
+> This is the highest level for the DI strategy. For example,there is an interface to be declared as a service for every integration type&mode: product integration handler (full), product **delta** integration handler, product **instant** integration handler. 
+
+> There are helper interfaces & traits provided for [every integration mode](https://github.com/boxalino/data-integration-doc-php/tree/master/src/Service/Integration/Mode) 
+
+2. [**Document Handler Interface**](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Service/Integration/Doc/DocHandlerInterface.php)
+The document handler is able to:
+ * `getDocType():string` - identifies the document type (product, order, etc)
+ * `getDocSchemaGenerator():DocGeneratorInterface` - get the document generator schema (level B)
+ * `addDocLine(DocGeneratorInterface $doc) : void` - add new document lines based on the document generator
+ * `getDocContent():string` - get the document content as it is meant to be exported in the JSONL format
+ * `addPropertyHandler(DocSchemaPropertyHandlerInterface $propertyHandler)` - use handlers for every property source management (ex: for product information, stock & categories are accessed via different handlers, to isolate source logic)
+
+As expected, every document handler is integrated as a service. 
+
+Based on the integration **mode**, the service can implement:
+- the [DocInstantIntegrationInterface](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Service/Integration/Doc/Mode/DocInstantIntegrationInterface.php)
+- the [DocDeltaIntegrationInterface](https://github.com/boxalino/data-integration-doc-php/blob/master/src/Service/Integration/Doc/Mode/DocDeltaIntegrationInterface.php)
+
+> Alternatively, if the delta-full-instant logic is reusable the service can be used for all scopes.
